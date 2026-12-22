@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deutsch bei MAF</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:#172033;background:linear-gradient(135deg,#e0f2fe,#ede9fe,#fce7f3);min-height:100vh}
+header{background:linear-gradient(135deg,#1d4ed8,#7c3aed,#db2777);color:#fff;text-align:center;padding:40px 16px;border-radius:0 0 28px 28px}
+header h1{margin:0 0 8px;font-size:38px}
+main{max-width:900px;margin:auto;padding:24px 14px 45px}
+.box{background:rgba(255,255,255,.95);border-radius:22px;padding:24px;margin-bottom:18px;box-shadow:0 10px 30px rgba(80,60,180,.16)}
+input,textarea,select{width:100%;padding:15px;border:2px solid #ddd6fe;border-radius:14px;font-size:17px;margin:8px 0 15px;background:#fff}
+button,a.btn{display:inline-block;border:0;border-radius:14px;padding:14px 18px;margin:7px 5px 0 0;font-weight:bold;cursor:pointer;text-decoration:none;font-size:16px;color:#fff}
+.blue{background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.green{background:linear-gradient(135deg,#059669,#0d9488)}
+.red{background:linear-gradient(135deg,#dc2626,#db2777)}
+.light{background:#ede9fe;color:#5b21b6}
+.block{border-radius:18px;padding:18px;margin:13px 0}
+.block:nth-child(1){background:#dbeafe}.block:nth-child(2){background:#dcfce7}
+.block:nth-child(3){background:#fef3c7}.block:nth-child(4){background:#fce7f3}
+.block:nth-child(5){background:#ede9fe}.block:nth-child(6){background:#cffafe}
+.block:nth-child(7){background:#ffedd5}.block:nth-child(8){background:#e0e7ff}
+.block:nth-child(9){background:#d1fae5}
+.pause{background:#111827!important;color:#fff}
+.time{display:inline-block;background:#fff;color:#7c3aed;font-weight:bold;padding:6px 12px;border-radius:999px}
+.de{font-size:22px;font-weight:bold;color:#6d28d9}
+h2{color:#4c1d95}
+#photos img{width:100%;border-radius:16px;margin-top:12px}
+#ocrStatus{font-weight:bold;color:#7c3aed;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>🇩🇪 Deutsch bei MAF</h1><p>البرنامج ديالك ديال القراية ✨</p></header>
+<main>
+
+<div class="box">
+<h2 id="hello">السلام 👋</h2>
+<label>شنو سميتك؟</label>
+<input id="name" placeholder="مثال: محمد أمين">
+<button class="blue" onclick="saveName()">دخل 🚀</button>
+</div>
+
+<div class="box">
+<h2>📚 شنو قريتي اليوم ف centre؟</h2>
+<label>الدرس / الموضوع</label>
+<input id="lesson" placeholder="مثال: Modalverben, der Arzt, Essen">
+
+<h3>📸 صور داكشي اللي قريتي</h3>
+<p>صور الورقة ولا الكتاب، وغادي نقراو ليك الكتابة بوحدنا.</p>
+<input id="photoInput" type="file" accept="image/*" multiple>
+<div id="ocrStatus"></div>
+<div id="photos"></div>
+
+<label>الكلمات والجمل اللي خرجنا من التصاور</label>
+<textarea id="words" rows="8" placeholder="هنا غادي يبان داكشي اللي قرينا من التصويرة"></textarea>
+
+<h2>⏰ شحال من ساعة باغي تقرا اليوم؟</h2>
+<select id="hours">
+<option value="1">1 ساعة</option>
+<option value="2" selected>2 سوايع</option>
+<option value="3">3 سوايع</option>
+<option value="4">4 سوايع</option>
+<option value="5">5 سوايع</option>
+<option value="6">6 سوايع</option>
+</select>
+<button class="blue" onclick="makeProgram()">✨ قاد ليا programme ديالي</button>
+</div>
+
+<div class="box" id="programBox" style="display:none">
+<h2>🗓️ Programme ديالك اليوم</h2>
+<div id="program"></div>
+<h3>🎥 فيديو و Podcast على الدرس</h3>
+<div id="links"></div>
+</div>
+
+<div class="box">
+<h2>⭐ Meine Wörter</h2>
+<input id="word" placeholder="Beispiel: Hund">
+<a id="arabdictLink" class="btn green" target="_blank" href="https://www.arabdict.com/de/deutsch-arabisch/Hund">📖 الترجمة ف Arabdict</a>
+<button class="blue" onclick="saveWord()">⭐ زيدها</button>
+<div id="mineList"></div>
+</div>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+
+$("photoInput").addEventListener("change",async function(){
+ const files=[...this.files];
+ if(!files.length)return;
+ $("photos").innerHTML="";
+ let allText="";
+ for(let i=0;i<files.length;i++){
+  const file=files[i];
+  const img=document.createElement("img");
+  img.src=URL.createObjectURL(file);
+  $("photos").appendChild(img);
+  $("ocrStatus").textContent="📸 كنقرا التصويرة "+(i+1)+" من "+files.length+"... تسنى شوية";
+  try{
+   const result=await 【entity-Tesseract¦canonical_name=Tesseract】.recognize(file,"deu",{
+    logger:m=>{
+     if(m.status==="recognizing text")
+      $("ocrStatus").textContent="📸 كنقرا التصويرة "+(i+1)+"... "+Math.round(m.progress*100)+"%";
+    }
+   });
+   allText+=result.data.text.trim()+"\n\n";
+  }catch(e){
+   $("ocrStatus").textContent="❌ ما قدرناش نقراو هاد التصويرة، جرب تصويرة واضحة كثر.";
+  }
+ }
+ if(allText.trim()){
+  $("words").value=($("words").value.trim()+"\n"+allText.trim()).trim();
+  $("ocrStatus").textContent="✅ سالينا! شوف الكتابة لتحت وصلح أي غلط.";
+ }
+});
+
+function saveName(){
+ const n=$("name").value.trim();if(!n)return alert("كتب سميتك");
+ localStorage.setItem("mafName",n);hello();
+}
+function hello(){
+ const n=localStorage.getItem("mafName");
+ if(n){$("name").value=n;$("hello").textContent="السلام "+n+" 👋✨";}
+}
+function minutesText(m){
+ if(m<60)return m+" دقيقة";
+ return Math.floor(m/60)+" ساعة"+(m%60?" و "+(m%60)+" دقيقة":"");
+}
+function makeProgram(){
+ const lesson=$("lesson").value.trim()||"Deutsch A1";
+ const words=$("words").value.trim();
+ const hours=Number($("hours").value);
+ const total=hours*60;
+ const pauses=hours>=5?[25,25]:hours>=3?[20]:hours>=2?[15]:[10];
+ const work=total-pauses.reduce((a,b)=>a+b,0);
+ const parts=[
+  ["🔁 مراجعة الدرس",.15,"راجع داكشي اللي قريتي ف centre: "+lesson],
+  ["📚 الكلمات والجمل",.20,words||"حفظ الكلمات الجداد والجمل ديالهم"],
+  ["📖 Grammatik + les articles",.15,"خدم القواعد و der / die / das ديال كلمات الدرس"],
+  ["🎧 Hören",.15,"سمع فيديو ولا podcast على: "+lesson],
+  ["🗣️ Sprechen",.15,"هضر بصوتك وعاود الجمل ديال الدرس"],
+  ["✍️ Schreiben",.10,"كتب جمل جداد بالكلمات ديال اليوم"],
+  ["✅ Test صغير",.10,"جاوب بلا ما تشوف، وشوف شنو باقي خاصك تراجع"]
+ ];
+ let html="",used=0;
+ parts.forEach((p,i)=>{
+  let m=i===parts.length-1?work-used:Math.round(work*p[1]/5)*5;
+  used+=m;
+  html+='<div class="block"><span class="time">⏰ '+minutesText(m)+'</span><h3>'+p[0]+'</h3><p>'+p[2].replace(/\n/g,"<br>")+'</p></div>';
+  if(i===2)html+='<div class="block pause"><span class="time">☕ '+pauses[0]+' دقيقة</span><h3>Pause</h3><p>رتاح، شرب الماء، تحرك شوية وبعد على téléphone.</p></div>';
+  if(i===4&&pauses[1])html+='<div class="block pause"><span class="time">☕ '+pauses[1]+' دقيقة</span><h3>Pause كبيرة</h3><p>كول شي حاجة، خرج شوية، ورجع مركز.</p></div>';
+ });
+ $("program").innerHTML=html;
+ const q=encodeURIComponent("Deutsch A1 "+lesson);
+ $("links").innerHTML=
+ '<a class="btn red" target="_blank" href="https://www.youtube.com/results?search_query='+q+'">▶️ YouTube: '+lesson+'</a>'+
+ '<a class="btn green" target="_blank" href="https://www.google.com/search?q='+encodeURIComponent("podcast Deutsch A1 "+lesson)+'">🎧 Podcast: '+lesson+'</a>';
+ $("programBox").style.display="block";
+ $("programBox").scrollIntoView({behavior:"smooth"});
+ localStorage.setItem("mafLesson",lesson);
+ localStorage.setItem("mafWordsLesson",words);
+}
+function arabdict(v){return "https://www.arabdict.com/de/deutsch-arabisch/"+encodeURIComponent(v.trim().replace(/^(der|die|das)\s+/i,""))}
+$("word").addEventListener("input",function(){$("arabdictLink").href=arabdict(this.value||"Hund")});
+function getWords(){try{return JSON.parse(localStorage.getItem("mafFavorites")||"[]")}catch(e){return[]}}
+function saveWord(){
+ const w=$("word").value.trim();if(!w)return alert("كتب كلمة");
+ const words=getWords().filter(x=>x.word!==w);words.unshift({word:w});
+ localStorage.setItem("mafFavorites",JSON.stringify(words));renderMine();
+}
+function deleteWord(i){const w=getWords();w.splice(i,1);localStorage.setItem("mafFavorites",JSON.stringify(w));renderMine()}
+function renderMine(){
+ $("mineList").innerHTML=getWords().map((x,i)=>'<div class="block"><div class="de">'+x.word+'</div><a class="btn green" target="_blank" href="'+arabdict(x.word)+'">📖 Arabdict</a><button class="light" onclick="deleteWord('+i+')">🗑️</button></div>').join("");
+}
+hello();renderMine();
+if(localStorage.getItem("mafLesson"))$("lesson").value=localStorage.getItem("mafLesson");
+if(localStorage.getItem("mafWordsLesson"))$("words").value=localStorage.getItem("mafWordsLesson");
+</script>
+</body>
+</html>
