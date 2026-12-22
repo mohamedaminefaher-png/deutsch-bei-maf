@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meine Wörter - Deutsch bei MAF</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f4f6fb;color:#172033}
+header{background:#173a7a;color:#fff;text-align:center;padding:34px 18px}main{max-width:850px;margin:auto;padding:24px 16px}
+.box,.word{background:#fff;border-radius:14px;padding:20px;margin-bottom:14px;box-shadow:0 3px 12px rgba(0,0,0,.07)}
+input{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:10px;font-size:18px}
+a.btn,button{display:block;width:100%;text-align:center;border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:bold;cursor:pointer;margin-top:14px;text-decoration:none}
+.arabdict{background:#0f766e;color:#fff}.save{background:#173a7a;color:#fff}.delete{background:#fee2e2;color:#991b1b}
+.de{font-size:24px;font-weight:bold;color:#173a7a}.back{color:#173a7a;font-weight:bold;text-decoration:none}
+</style></head><body>
+<header><h1>⭐ Meine Wörter</h1><p>الترجمة غير ف Arabdict</p></header>
+<main>
+<a class="back" href="index.html">← Zurück</a>
+<section class="box">
+<h2>Kelma wla jomla b Deutsch</h2>
+<input id="word" placeholder="Beispiel: Hund">
+<a id="arabdictLink" class="btn arabdict" href="https://www.arabdict.com/de/deutsch-arabisch/Hund" target="_blank">📖 الترجمة ف Arabdict</a>
+<button class="save" onclick="saveWord()">⭐ Zidha f Meine Wörter</button>
+<div id="message"></div>
+</section>
+<h2>⭐ Meine Favoriten</h2><div id="list"></div>
+</main>
+<script>
+const KEY="mafFavorites";
+function clean(v){return v.trim().replace(/^(der|die|das)\s+/i,"")}
+function link(v){return "https://www.arabdict.com/de/deutsch-arabisch/"+encodeURIComponent(clean(v))}
+function update(){document.getElementById("arabdictLink").href=link(document.getElementById("word").value||"Hund")}
+document.getElementById("word").addEventListener("input",update);
+function getWords(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
+function saveWord(){
+ const w=document.getElementById("word").value.trim();
+ if(!w){alert("Kteb kelma lowla");return}
+ const words=getWords().filter(x=>x.word!==w);
+ words.unshift({word:w});
+ localStorage.setItem(KEY,JSON.stringify(words));
+ document.getElementById("message").textContent="✅ Tzadet.";
+ render();
+}
+function deleteWord(i){const w=getWords();w.splice(i,1);localStorage.setItem(KEY,JSON.stringify(w));render()}
+function render(){
+ const words=getWords(),list=document.getElementById("list");
+ if(!words.length){list.innerHTML='<div class="box">Ba9i ma 3ndek ta kelma.</div>';return}
+ list.innerHTML=words.map((item,i)=>'<div class="word"><div class="de">'+item.word+'</div><a class="btn arabdict" target="_blank" href="'+link(item.word)+'">📖 الترجمة ف Arabdict</a><button class="delete" onclick="deleteWord('+i+')">🗑️ Löschen</button></div>').join("");
+}
+update();render();
+</script></body></html>
