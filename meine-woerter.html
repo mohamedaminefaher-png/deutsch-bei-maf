@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meine Wörter - Deutsch bei MAF</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,sans-serif;background:#f4f6fb;color:#172033}
+  header{background:#173a7a;color:#fff;text-align:center;padding:34px 18px}
+  header h1{margin:0 0 8px}
+  header p{margin:0}
+  main{max-width:850px;margin:auto;padding:24px 16px 45px}
+  a.back{display:inline-block;margin-bottom:18px;color:#173a7a;font-weight:bold;text-decoration:none}
+  .box,.word{background:#fff;border-radius:14px;padding:20px;margin-bottom:14px;box-shadow:0 3px 12px rgba(0,0,0,.07)}
+  label{display:block;font-weight:bold;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+  button{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:14px}
+  .translate{background:#e8eefc;color:#173a7a}
+  .save{background:#173a7a;color:#fff;width:100%}
+  .delete{background:#fee2e2;color:#991b1b;padding:8px 12px;font-size:14px}
+  .de{font-size:22px;font-weight:bold;color:#173a7a}
+  .ar{font-size:20px;direction:rtl;text-align:right;margin-top:6px}
+  .small{color:#5b657a;margin-top:6px;line-height:1.5}
+  #message{margin-top:12px;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+  <h1>⭐ Meine Wörter</h1>
+  <p>الكلمات المفضلة عندي</p>
+</header>
+
+<main>
+  <a class="back" href="index.html">← Zurück zur Startseite</a>
+
+  <section class="box">
+    <h2>➕ Neues Wort hinzufügen</h2>
+
+    <label>Deutsches Wort</label>
+    <input id="word" placeholder="Beispiel: der Apfel">
+
+    <button class="translate" onclick="translateWord()">🌐 Traduire en arabe</button>
+    <div id="message"></div>
+
+    <label>Artikel</label>
+    <select id="article">
+      <option value="">Kein Artikel / بدون أداة</option>
+      <option>der</option>
+      <option>die</option>
+      <option>das</option>
+    </select>
+
+    <label>Plural</label>
+    <input id="plural" placeholder="Beispiel: die Äpfel">
+
+    <label>الترجمة العربية</label>
+    <input id="translation" placeholder="الترجمة">
+
+    <label>Beispielsatz</label>
+    <textarea id="example" rows="2" placeholder="Beispiel: Ich esse einen Apfel."></textarea>
+
+    <label>ترجمة الجملة</label>
+    <textarea id="exampleTranslation" rows="2" placeholder="أنا آكل تفاحة."></textarea>
+
+    <button class="save" onclick="saveWord()">⭐ In Meine Wörter speichern</button>
+  </section>
+
+  <h2>⭐ Meine Favoriten</h2>
+  <div id="list"></div>
+</main>
+
+<script>
+const KEY = "mafFavorites";
+
+function getWords(){
+  return JSON.parse(localStorage.getItem(KEY) || "[]");
+}
+
+function setWords(words){
+  localStorage.setItem(KEY, JSON.stringify(words));
+}
+
+async function translateWord(){
+  const word = document.getElementById("word").value.trim();
+  const message = document.getElementById("message");
+  if(!word){ message.textContent = "Kteb kelma lowla."; return; }
+
+  message.textContent = "Traduction en cours...";
+  try{
+    const url = "https://api.mymemory.translated.net/get?q=" +
+      encodeURIComponent(word) + "&langpair=de|ar";
+    const response = await fetch(url);
+    const data = await response.json();
+    document.getElementById("translation").value =
+      data.responseData.translatedText || "";
+    message.textContent = "Vérifie la traduction avant de sauvegarder.";
+  }catch(e){
+    message.textContent = "La traduction automatique ne marche pas. Écris-la manuellement.";
+  }
+}
+
+function saveWord(){
+  const item = {
+    word: document.getElementById("word").value.trim(),
+    article: document.getElementById("article").value,
+    plural: document.getElementById("plural").value.trim(),
+    translation: document.getElementById("translation").value.trim(),
+    example: document.getElementById("example").value.trim(),
+    exampleTranslation: document.getElementById("exampleTranslation").value.trim()
+  };
+
+  if(!item.word || !item.translation){
+    alert("Khassek tkteb lkelma w traduction.");
+    return;
+  }
+
+  const words = getWords();
+  words.unshift(item);
+  setWords(words);
+
+  ["word","plural","translation","example","exampleTranslation"].forEach(id=>{
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("article").value = "";
+  document.getElementById("message").textContent = "✅ Tsajlat f Meine Wörter.";
+  render();
+}
+
+function deleteWord(index){
+  const words = getWords();
+  words.splice(index,1);
+  setWords(words);
+  render();
+}
+
+function render(){
+  const words = getWords();
+  const list = document.getElementById("list");
+
+  if(words.length === 0){
+    list.innerHTML = '<div class="box">Ba9i ma 3ndek ta kelma f favoris.</div>';
+    return;
+  }
+
+  list.innerHTML = words.map((item,index)=>`
+    <div class="word">
+      <div class="de">${item.article ? item.article + " " : ""}${item.word}</div>
+      ${item.plural ? `<div class="small">Plural: ${item.plural}</div>` : ""}
+      <div class="ar">${item.translation}</div>
+      ${item.example ? `<div class="small">💬 ${item.example}</div>` : ""}
+      ${item.exampleTranslation ? `<div class="ar">${item.exampleTranslation}</div>` : ""}
+      <button class="delete" onclick="deleteWord(${index})">🗑️ Löschen</button>
+    </div>
+  `).join("");
+}
+
+render();
+</script>
+</body>
+</html>
